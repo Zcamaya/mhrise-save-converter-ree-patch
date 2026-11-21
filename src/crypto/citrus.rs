@@ -612,54 +612,54 @@ mod tests {
     let citrus = Citrus::new(12345678, Some(raw.index as usize));
     let public_key = citrus.public_key(&params).unwrap();
     let plaintext = vec![0x42; 1024];
-    let encrypted = (0..100).find_map(|_| {
-      let mut encrypted = citrus.encrypt(&plaintext).unwrap();
-      let block = &mut encrypted[..Citrus::BLOCK_SIZE];
-      let key: [u8; 16] = block[0..16].try_into().unwrap();
-      let iv: [u8; 16] = block[16..32].try_into().unwrap();
-      let mut ecc_keys = [0u8; Citrus::ENC_KEYS_SIZE];
-      ecc_keys.copy_from_slice(&block[32..32 + Citrus::ENC_KEYS_SIZE]);
-      Citrus::aes_decrypt(&mut ecc_keys, key, iv);
+    let encrypted = (0..100)
+      .find_map(|_| {
+        let mut encrypted = citrus.encrypt(&plaintext).unwrap();
+        let block = &mut encrypted[..Citrus::BLOCK_SIZE];
+        let key: [u8; 16] = block[0..16].try_into().unwrap();
+        let iv: [u8; 16] = block[16..32].try_into().unwrap();
+        let mut ecc_keys = [0u8; Citrus::ENC_KEYS_SIZE];
+        ecc_keys.copy_from_slice(&block[32..32 + Citrus::ENC_KEYS_SIZE]);
+        Citrus::aes_decrypt(&mut ecc_keys, key, iv);
 
-      let (real_key, _) = citrus.ecc_decrypt_keys(&ecc_keys, &params)?;
-      let value = u64::from_le_bytes(real_key[0..8].try_into().unwrap());
-      let x = Integer::from(value) * Integer::from(100);
-      let rhs =
-        (x.modpow(&Integer::from(3), &params.p) + &params.a * &x + &params.b) % &params.p;
-      let y = rhs.modpow(&((&params.p + Integer::from(1)) >> 2), &params.p);
-      let (c1, c2) = Citrus::encrypt_ec_elgamal(
-        &Integer::from(rand::random::<u64>().max(1)),
-        (x, y),
-        public_key.clone(),
-        &params,
-      )?;
-      if point_on_curve(&c1, &params) && point_on_curve(&c2, &params) {
-        return None;
-      }
+        let (real_key, _) = citrus.ecc_decrypt_keys(&ecc_keys, &params)?;
+        let value = u64::from_le_bytes(real_key[0..8].try_into().unwrap());
+        let x = Integer::from(value) * Integer::from(100);
+        let rhs = (x.modpow(&Integer::from(3), &params.p) + &params.a * &x + &params.b) % &params.p;
+        let y = rhs.modpow(&((&params.p + Integer::from(1)) >> 2), &params.p);
+        let (c1, c2) = Citrus::encrypt_ec_elgamal(
+          &Integer::from(rand::random::<u64>().max(1)),
+          (x, y),
+          public_key.clone(),
+          &params,
+        )?;
+        if point_on_curve(&c1, &params) && point_on_curve(&c2, &params) {
+          return None;
+        }
 
-      let mut segment = [0u8; 128];
-      segment[0..32].copy_from_slice(&int_to_bytes_le::<32>(&c1.0));
-      segment[32..64].copy_from_slice(&int_to_bytes_le::<32>(&c1.1));
-      segment[64..96].copy_from_slice(&int_to_bytes_le::<32>(&c2.0));
-      segment[96..128].copy_from_slice(&int_to_bytes_le::<32>(&c2.1));
-      ecc_keys[0..128].copy_from_slice(&segment);
+        let mut segment = [0u8; 128];
+        segment[0..32].copy_from_slice(&int_to_bytes_le::<32>(&c1.0));
+        segment[32..64].copy_from_slice(&int_to_bytes_le::<32>(&c1.1));
+        segment[64..96].copy_from_slice(&int_to_bytes_le::<32>(&c2.0));
+        segment[96..128].copy_from_slice(&int_to_bytes_le::<32>(&c2.1));
+        ecc_keys[0..128].copy_from_slice(&segment);
 
-      let mut encrypted_ecc_keys = ecc_keys;
-      Citrus::aes_encrypt(&mut encrypted_ecc_keys, key, iv);
-      block[32..32 + Citrus::ENC_KEYS_SIZE].copy_from_slice(&encrypted_ecc_keys);
+        let mut encrypted_ecc_keys = ecc_keys;
+        Citrus::aes_encrypt(&mut encrypted_ecc_keys, key, iv);
+        block[32..32 + Citrus::ENC_KEYS_SIZE].copy_from_slice(&encrypted_ecc_keys);
 
-      let mut plain_data = vec![0u8; Citrus::ENC_DATA_SIZE];
-      plain_data[..plaintext.len()].copy_from_slice(&plaintext);
-      let mut hasher = sha3::Sha3_256::new();
-      hasher.update(&key);
-      hasher.update(&iv);
-      hasher.update(&ecc_keys);
-      hasher.update(&plain_data[..Citrus::ENC_DATA_SIZE - Citrus::HASH_SIZE]);
-      let checksum: [u8; 32] = hasher.finalize().into();
-      block[0x40220..0x40240].copy_from_slice(&checksum);
-      Some(encrypted)
-    })
-    .expect("could not create a legacy off-curve fixture");
+        let mut plain_data = vec![0u8; Citrus::ENC_DATA_SIZE];
+        plain_data[..plaintext.len()].copy_from_slice(&plaintext);
+        let mut hasher = sha3::Sha3_256::new();
+        hasher.update(&key);
+        hasher.update(&iv);
+        hasher.update(&ecc_keys);
+        hasher.update(&plain_data[..Citrus::ENC_DATA_SIZE - Citrus::HASH_SIZE]);
+        let checksum: [u8; 32] = hasher.finalize().into();
+        block[0x40220..0x40240].copy_from_slice(&checksum);
+        Some(encrypted)
+      })
+      .expect("could not create a legacy off-curve fixture");
 
     assert_eq!(citrus.decrypt(&encrypted, plaintext.len()), Some(plaintext));
   }
