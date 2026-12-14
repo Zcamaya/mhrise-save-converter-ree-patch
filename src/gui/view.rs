@@ -243,6 +243,32 @@ impl GuiView {
     cx.notify();
   }
 
+  fn export_talismans(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+    if self.busy() || self.model.slot_character(index).is_none() {
+      return;
+    }
+    self.picking_folder = true;
+    cx.spawn_in(window, async move |view, cx| {
+      let selected = rfd::AsyncFileDialog::new()
+        .add_filter("Text file", &["txt"])
+        .set_file_name(format!("talismans_slot{}.txt", index + 1))
+        .save_file()
+        .await;
+      let _ = cx.update(|window, cx| {
+        let _ = view.update(cx, |this, cx| {
+          this.picking_folder = false;
+          if let Some(file) = selected {
+            this.model.export_talismans(index, file.path().to_path_buf());
+            this.after_command(window, cx);
+          }
+          cx.notify();
+        });
+      });
+    })
+    .detach();
+    cx.notify();
+  }
+
   fn import_slot(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
     if self.busy() || self.model.can_save_slots() {
       return;
@@ -430,118 +456,130 @@ impl GuiView {
       } else {
         progress = progress.child("Empty slot");
       }
-      table = table.child(
-        div()
-          .id(("slot-row", index))
-          .flex()
-          .items_center()
-          .h(px(SLOT_ROW_HEIGHT))
-          .px_4()
-          .border_t_1()
-          .border_color(cx.theme().border)
-          .child(
-            div()
-              .id(("slot-number", index))
-              .w(px(64.))
-              .flex_shrink_0()
-              .child(format!("Slot {}", index + 1)),
-          )
-          .child(
-            div()
-              .id(("slot-name", index))
-              .flex_1()
-              .min_w_0()
-              .pr_3()
-              .text_color(if occupied {
-                cx.theme().foreground
-              } else {
-                cx.theme().muted_foreground
-              })
-              .when(occupied, |this| {
-                this.child(
-                  Input::new(&self.slot_names[original])
-                    .id(("hunter-name", original))
-                    .disabled(busy),
+      table =
+        table.child(
+          div()
+            .id(("slot-row", index))
+            .flex()
+            .items_center()
+            .h(px(SLOT_ROW_HEIGHT))
+            .px_4()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(
+              div()
+                .id(("slot-number", index))
+                .w(px(64.))
+                .flex_shrink_0()
+                .child(format!("Slot {}", index + 1)),
+            )
+            .child(
+              div()
+                .id(("slot-name", index))
+                .flex_1()
+                .min_w_0()
+                .pr_3()
+                .text_color(if occupied {
+                  cx.theme().foreground
+                } else {
+                  cx.theme().muted_foreground
+                })
+                .when(occupied, |this| {
+                  this.child(
+                    Input::new(&self.slot_names[original])
+                      .id(("hunter-name", original))
+                      .disabled(busy),
+                  )
+                })
+                .when(!occupied, |this| this.child("Empty")),
+            )
+            .child(progress)
+            .child(
+              div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .w(px(164.))
+                .flex_shrink_0()
+                .child(
+                  Button::new(("up", index))
+                    .ghost()
+                    .small()
+                    .icon(IconName::ArrowUp)
+                    .tooltip("Move up")
+                    .disabled(busy || !occupied || index == 0)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                      this.model.move_slot(index, true);
+                      cx.notify();
+                    })),
                 )
-              })
-              .when(!occupied, |this| this.child("Empty")),
-          )
-          .child(progress)
-          .child(
-            div()
-              .flex()
-              .items_center()
-              .gap_1()
-              .w(px(164.))
-              .flex_shrink_0()
-              .child(
-                Button::new(("up", index))
-                  .ghost()
-                  .small()
-                  .icon(IconName::ArrowUp)
-                  .tooltip("Move up")
-                  .disabled(busy || !occupied || index == 0)
-                  .on_click(cx.listener(move |this, _, _, cx| {
-                    this.model.move_slot(index, true);
-                    cx.notify();
-                  })),
-              )
-              .child(
-                Button::new(("down", index))
-                  .ghost()
-                  .small()
-                  .icon(IconName::ArrowDown)
-                  .tooltip("Move down")
-                  .disabled(busy || !occupied || index == 2)
-                  .on_click(cx.listener(move |this, _, _, cx| {
-                    this.model.move_slot(index, false);
-                    cx.notify();
-                  })),
-              )
-              .child(
-                Button::new(("export", index))
-                  .ghost()
-                  .small()
-                  .icon(assets::IconName::Download)
-                  .tooltip(if self.model.renamed_slots[original].is_some() {
-                    "Save name changes before exporting"
-                  } else {
-                    "Export this hunter and album"
-                  })
-                  .disabled(busy || !occupied || self.model.renamed_slots[original].is_some())
-                  .on_click(
-                    cx.listener(move |this, _, window, cx| this.export_slot(index, window, cx)),
-                  ),
-              )
-              .child(
-                Button::new(("import", index))
-                  .ghost()
-                  .small()
-                  .icon(assets::IconName::Upload)
-                  .tooltip(if self.model.can_save_slots() {
-                    "Save slot changes before importing"
-                  } else {
-                    "Import a .hunter package into this slot"
-                  })
-                  .disabled(busy || self.model.can_save_slots())
-                  .on_click(
-                    cx.listener(move |this, _, window, cx| this.import_slot(index, window, cx)),
-                  ),
-              )
-              .child(
-                Button::new(("delete", index))
-                  .ghost()
-                  .small()
-                  .icon(assets::IconName::Trash)
-                  .tooltip("Delete character")
-                  .disabled(busy || !occupied)
-                  .on_click(cx.listener(move |this, _, window, cx| {
-                    this.model.request_slot_deletion(index);
-                    this.after_command(window, cx);
-                  })),
-              ),
-          ),
-      );
+                .child(
+                  Button::new(("down", index))
+                    .ghost()
+                    .small()
+                    .icon(IconName::ArrowDown)
+                    .tooltip("Move down")
+                    .disabled(busy || !occupied || index == 2)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                      this.model.move_slot(index, false);
+                      cx.notify();
+                    })),
+                )
+                .child(
+                  Button::new(("export", index))
+                    .ghost()
+                    .small()
+                    .icon(assets::IconName::Download)
+                    .tooltip(if self.model.renamed_slots[original].is_some() {
+                      "Save name changes before exporting"
+                    } else {
+                      "Export this hunter and album"
+                    })
+                    .disabled(busy || !occupied || self.model.renamed_slots[original].is_some())
+                    .on_click(
+                      cx.listener(move |this, _, window, cx| this.export_slot(index, window, cx)),
+                    ),
+                )
+                .child(
+                  Button::new(("export-talismans", index))
+                    .ghost()
+                    .small()
+                    .icon(assets::IconName::Download)
+                    .tooltip("Export talismans as text")
+                    .disabled(busy || !occupied)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                      this.export_talismans(index, window, cx)
+                    })),
+                )
+                .child(
+                  Button::new(("import", index))
+                    .ghost()
+                    .small()
+                    .icon(assets::IconName::Upload)
+                    .tooltip(if self.model.can_save_slots() {
+                      "Save slot changes before importing"
+                    } else {
+                      "Import a .hunter package into this slot"
+                    })
+                    .disabled(busy || self.model.can_save_slots())
+                    .on_click(
+                      cx.listener(move |this, _, window, cx| this.import_slot(index, window, cx)),
+                    ),
+                )
+                .child(
+                  Button::new(("delete", index))
+                    .ghost()
+                    .small()
+                    .icon(assets::IconName::Trash)
+                    .tooltip("Delete character")
+                    .disabled(busy || !occupied)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                      this.model.request_slot_deletion(index);
+                      this.after_command(window, cx);
+                    })),
+                ),
+            ),
+        );
     }
     table
   }

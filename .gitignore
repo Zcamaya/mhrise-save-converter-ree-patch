@@ -1,5 +1,8 @@
 /target/
 /outputs/
 /work/
+/buildd/
+/exports/
+/save/
 *.rs.bk
 .DS_Store

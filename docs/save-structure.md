@@ -12,7 +12,7 @@ Monster Hunter Rise saves are directories containing several DSSS container file
 The core formats share the DSSS v2 container but use different payload protection:
 
 - Switch uses raw DEFLATE (`DEFLATE`, `0x08`).
-- Steam uses Citrus encryption (`CITRUS`, `0x04`), which depends on SteamID64 and a Curve Index.
+- `CITRUS` (`0x04`) identifies Steam saves and requires a SteamID64 and Curve Index; this marker takes precedence if `DEFLATE` is also present.
 - Known album/photo files use an unencrypted wrapper on Switch and a `HAS_ID` (`0x02`) wrapper on Steam.
 - Both formats contain an outer MurmurHash3 integrity value; Steam core files also contain Citrus block checks.
 

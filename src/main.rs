@@ -6,7 +6,8 @@ use mhrise_save_converter::{
   conversion::{ConversionRequest, TargetPlatform, convert_path, find_curve_index, verify_file},
   discover::{discover_core_files, discover_save_files},
   slots::{
-    SlotOptions, edit_slots_with_names, export_hunter, import_hunter, inspect_slots, swap_slots,
+    SlotOptions, edit_slots_with_names, export_hunter, export_talismans, import_hunter,
+    inspect_slots, swap_slots,
   },
 };
 
@@ -49,6 +50,17 @@ enum Command {
   },
   /// Export an occupied slot and its photos to a portable .hunter package.
   ExportSlot {
+    input: PathBuf,
+    output: PathBuf,
+    #[arg(long, value_parser = clap::value_parser!(u8).range(1..=3))]
+    slot: u8,
+    #[arg(long)]
+    steamid64: Option<u64>,
+    #[arg(long)]
+    curve_index: Option<usize>,
+  },
+  /// Export a hunter's talismans to a readable text file.
+  ExportTalismans {
     input: PathBuf,
     output: PathBuf,
     #[arg(long, value_parser = clap::value_parser!(u8).range(1..=3))]
@@ -171,6 +183,11 @@ fn main() -> Result<()> {
     Command::ExportSlot { input, output, slot, steamid64, curve_index } => {
       export_hunter(&input, &output, slot, SlotOptions { steamid64, curve_index })?;
       println!("Exported slot {slot} to {}", output.display());
+      Ok(())
+    }
+    Command::ExportTalismans { input, output, slot, steamid64, curve_index } => {
+      export_talismans(&input, &output, slot, SlotOptions { steamid64, curve_index })?;
+      println!("Exported slot {slot} talismans to {}", output.display());
       Ok(())
     }
     Command::Slots { input, steamid64, curve_index } => {

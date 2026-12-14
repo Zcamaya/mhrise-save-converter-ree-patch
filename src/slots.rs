@@ -3,7 +3,9 @@
 mod empty_summary;
 mod hunter;
 mod rename;
+mod talisman;
 pub use hunter::{export_hunter, import_hunter};
+pub use talisman::export_talismans;
 
 use std::{
   collections::BTreeMap,
@@ -1472,6 +1474,28 @@ mod tests {
     assert_eq!(report.curve_index, Some(67));
     assert!(!report.slots[0].occupied());
     assert_eq!(report.slots[2].name.as_deref(), Some("Hunter 1"));
+  }
+
+  #[test]
+  fn steam_slot_reader_accepts_combined_citrus_and_deflate_flags() {
+    use std::io::Cursor;
+
+    let temp = TestDirectory::new();
+    let source = temp.0.join("source");
+    let options = fixture(&source, TargetPlatform::Steam, &[1]);
+    let system_path = source.join(SYSTEM_FILE);
+    let mut system = fs::read(&system_path).unwrap();
+    let flags = (crate::format::SaveFlags::CITRUS | crate::format::SaveFlags::DEFLATE).bits();
+    system[8..12].copy_from_slice(&flags.to_le_bytes());
+    let hash_offset = system.len() - 4;
+    let checksum =
+      murmur3::murmur3_32(&mut Cursor::new(&system[..hash_offset]), 0xffff_ffff).unwrap();
+    system[hash_offset..].copy_from_slice(&checksum.to_le_bytes());
+    fs::write(system_path, system).unwrap();
+
+    let report = inspect_slots(&source, options).unwrap();
+    assert_eq!(report.platform, Platform::Steam);
+    assert_eq!(report.slots[0].name.as_deref(), Some("Hunter 1"));
   }
 
   #[test]

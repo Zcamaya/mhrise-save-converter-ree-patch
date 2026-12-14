@@ -64,11 +64,12 @@ pub struct DsssHeader {
 
 impl DsssHeader {
   pub fn platform(self) -> Platform {
-    match (self.flags.contains(SaveFlags::DEFLATE), self.flags.contains(SaveFlags::CITRUS)) {
-      (true, false) => Platform::NintendoSwitch,
-      (false, true) => Platform::Steam,
-      (false, false) => Platform::Auxiliary,
-      (true, true) => Platform::Unknown,
+    if self.flags.contains(SaveFlags::CITRUS) {
+      Platform::Steam
+    } else if self.flags.contains(SaveFlags::DEFLATE) {
+      Platform::NintendoSwitch
+    } else {
+      Platform::Auxiliary
     }
   }
 }
@@ -136,8 +137,14 @@ mod tests {
       DsssHeader { version: 2, flags: SaveFlags::DEFLATE, raw_flags: SaveFlags::DEFLATE.bits() };
     let steam =
       DsssHeader { version: 2, flags: SaveFlags::CITRUS, raw_flags: SaveFlags::CITRUS.bits() };
+    let steam_with_deflate = DsssHeader {
+      version: 2,
+      flags: SaveFlags::CITRUS | SaveFlags::DEFLATE,
+      raw_flags: (SaveFlags::CITRUS | SaveFlags::DEFLATE).bits(),
+    };
     assert_eq!(switch.platform(), Platform::NintendoSwitch);
     assert_eq!(steam.platform(), Platform::Steam);
+    assert_eq!(steam_with_deflate.platform(), Platform::Steam);
   }
 
   #[test]

@@ -19,7 +19,7 @@ Convert *Monster Hunter Rise* saves between Nintendo Switch and Steam, transfer 
 
 Get the latest package from [Releases](https://github.com/jinghaihan/mhrise-save-converter/releases) and open `mhrise-save-converter-gui`.
 
-Supported platforms: Windows 10+, macOS 15+ (Apple Silicon and Intel), and Linux with a Vulkan-capable graphics driver.
+Supported platforms: Windows 10+.
 
 > [!WARNING]
 > Back up your saves and disable Steam Cloud while testing. Switch → Steam has been verified in-game; Steam → Steam has not been fully verified in-game. Steam → Switch, slot deletion, hunter import, and renaming still need in-game verification.
@@ -45,6 +45,15 @@ Source and target saves remain unchanged. Existing output files require confirma
 The original save remains unchanged. Click **Read save** again to discard unsaved changes.
 
 Use **Export** in a slot's **Actions** to save that character and its album as a portable `.hunter` ZIP package. The package is not encrypted; sharing it shares the character data.
+
+Use **Export talismans as text** in a slot's **Actions** to export its charms to a readable `.txt` file. The file contains one comma-separated row per talisman in this format:
+
+```text
+Skill1,Points1,Skill2,Points2,Slot1,Slot2,Slot3
+Wirebug Whisperer,3,Steadiness,2,3,2,0
+```
+
+The slot values are decoration-slot sizes; `0` means no slot. The source save is unchanged, and an existing export file is not overwritten.
 
 Open the destination save in **Manage slots**, choose a new output folder, then use **Import** on an empty or occupied slot. Confirm replacement if occupied. Imports support the same platform and rebind Steam hunters to the destination account. Other characters stay unchanged.
 
