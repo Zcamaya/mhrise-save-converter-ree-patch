@@ -3,6 +3,7 @@
 /work/
 /buildd/
 /exports/
+/last/
 /save/
 *.rs.bk
 .DS_Store

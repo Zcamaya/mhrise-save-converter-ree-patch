@@ -1,8 +1,10 @@
 # MHRise Save Converter
 
-## Unofficial Ree compatibility patch
+## Ree compatibility and talisman export
 
-This source tree is based on [jinghaihan/mhrise-save-converter](https://github.com/jinghaihan/mhrise-save-converter) and adds compatibility for legacy Ree Save Editor Citrus output. The compatibility retry is used only after normal decryption fails and still requires the save's block hashes to validate.
+This project is a fork of [jinghaihan/mhrise-save-converter](https://github.com/jinghaihan/mhrise-save-converter). The upstream converter does not read some saves edited by Ree Save Editor; this fork adds a compatibility path for legacy Ree Save Editor Citrus data. It is tried only after normal decryption fails and still requires the save's block hashes to validate.
+
+This fork also adds a readable talisman (charm) exporter for Nintendo Switch and Steam saves. It exports skill names, skill points, and decoration-slot sizes for a selected character.
 
 This is an unofficial community patch, not affiliated with Capcom, the Ree Save Editor authors, or the upstream converter maintainers. See [steam-resigning.md](docs/steam-resigning.md) for details. The upstream MIT license is retained in [LICENSE](LICENSE).
 
